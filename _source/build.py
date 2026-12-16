@@ -84,11 +84,12 @@ RF = {
  "ru": dict(h="Оставьте отзыв", p="Если вы или ваш ребёнок были на приёме, ваш отзыв поможет другим. Отзывы публикуются на сайте после проверки.",
             n="Имя (например: Фарзона Р.)", w="Кто вы?", w1="Пациент", w2="Родитель пациента", w3="Онлайн-психотерапия", t="Ваш отзыв", b="Отправить", rv="Отзывы пациентов", wait="Отправляем…", ok="Спасибо! Ваш отзыв получен и появится на сайте после проверки.", err="Не удалось отправить. Пожалуйста, отправьте отзыв через WhatsApp:"),
 }
+RPL = {"tg": "Ҷавоби духтур:", "ru": "Ответ врача:"}
 def review_block(lang, path):
     r = RF[lang]
     try: revs = json.load(open(os.path.join(ROOT, "content", "reviews.json"), encoding="utf8"))
     except Exception: revs = []
-    cards = "".join(f'<div class="col"><p>«{e(x.get(lang) or x.get("text",""))}»</p><b>{e(x.get("name",""))}</b></div>' for x in revs if x.get(lang) or x.get("text"))
+    cards = "".join(f'<div class="col"><p>«{e(x.get(lang) or x.get("text",""))}»</p><b>{e(x.get("name",""))}</b>{f'<div class="rep"><b>{RPL[lang]}</b> {e(x["reply"])}</div>' if x.get("reply") else ""}</div>' for x in revs if x.get(lang) or x.get("text"))
     shown = f'<h2>{r["rv"]}</h2><div class="three" style="margin-bottom:36px">{cards}</div>' if cards else ""
     nxt = SITE + "/" + ("spasibo.html" if lang == "tg" else "ru/spasibo.html")
     return f'''<section class="sec" id="reviews"><div class="w">{shown}
