@@ -16,7 +16,8 @@ GALLERY = ["insta/depression/slide_01","insta/10-pravil-sna/slide_01","insta/gad
            "reels/dast_karakht_2026_12_09_cover","insta/gtr_reel/cover"]
 MAP = "https://www.google.com/maps/search/?api=1&query=%D0%9D%D0%B5%D0%B2%D1%80%D0%BE%D0%BC%D0%B5%D0%B4+%D0%94%D1%83%D1%88%D0%B0%D0%BD%D0%B1%D0%B5"
 IG = "https://www.instagram.com/muhammad_neurolog/"
-FORM = "https://formsubmit.co/normamadov1609@icloud.com"  # после подтверждения можно заменить на код-псевдоним
+FORM_ALIAS = os.environ.get("FORM_ALIAS", "bc6d0b96f1c06bc8d5ed7ba642857da1")  # код-псевдоним FormSubmit из письма активации
+FORM = "https://formsubmit.co/" + FORM_ALIAS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "dist")
@@ -79,9 +80,9 @@ def physician(lang):
 
 RF = {
  "tg": dict(h="Фикри худро нависед", p="Агар шумо ё кӯдаки шумо дар қабул будед, фикри шумо ба дигарон кӯмак мекунад. Фикрҳо пас аз санҷиш дар сайт нашр мешаванд.",
-            n="Ном (масалан: Фарзона Р.)", w="Шумо кӣ ҳастед?", w1="Бемор", w2="Падар/модари бемор", w3="Психотерапия онлайн", t="Фикри шумо", b="Фиристодан", rv="Фикрҳои беморон"),
+            n="Ном (масалан: Фарзона Р.)", w="Шумо кӣ ҳастед?", w1="Бемор", w2="Падар/модари бемор", w3="Психотерапия онлайн", t="Фикри шумо", b="Фиристодан", rv="Фикрҳои беморон", wait="Фиристода истодааст…", ok="Ташаккур! Фикри шумо қабул шуд ва пас аз санҷиш дар сайт нашр мешавад.", err="Фиристодан нашуд. Лутфан, фикри худро тавассути WhatsApp фиристед:"),
  "ru": dict(h="Оставьте отзыв", p="Если вы или ваш ребёнок были на приёме, ваш отзыв поможет другим. Отзывы публикуются на сайте после проверки.",
-            n="Имя (например: Фарзона Р.)", w="Кто вы?", w1="Пациент", w2="Родитель пациента", w3="Онлайн-психотерапия", t="Ваш отзыв", b="Отправить", rv="Отзывы пациентов"),
+            n="Имя (например: Фарзона Р.)", w="Кто вы?", w1="Пациент", w2="Родитель пациента", w3="Онлайн-психотерапия", t="Ваш отзыв", b="Отправить", rv="Отзывы пациентов", wait="Отправляем…", ok="Спасибо! Ваш отзыв получен и появится на сайте после проверки.", err="Не удалось отправить. Пожалуйста, отправьте отзыв через WhatsApp:"),
 }
 def review_block(lang, path):
     r = RF[lang]
@@ -91,13 +92,13 @@ def review_block(lang, path):
     shown = f'<h2>{r["rv"]}</h2><div class="three" style="margin-bottom:36px">{cards}</div>' if cards else ""
     nxt = SITE + "/" + ("spasibo.html" if lang == "tg" else "ru/spasibo.html")
     return f'''<section class="sec" id="reviews"><div class="w">{shown}
-<form class="rform" action="{FORM}" method="POST">
+<form class="rform" action="{FORM}" method="POST" data-ok="{r['ok']}" data-wait="{r['wait']}" data-err="{r['err']}">
 <h2>{r["h"]}</h2><p class="lead">{r["p"]}</p>
 <input type="hidden" name="_subject" value="Отзыв с сайта ({lang})"><input type="hidden" name="_next" value="{nxt}"><input type="hidden" name="_template" value="table"><input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
 <label>{r["n"]}<input name="name" required maxlength="60"></label>
 <label>{r["w"]}<select name="who"><option>{r["w1"]}</option><option>{r["w2"]}</option><option>{r["w3"]}</option></select></label>
 <label>{r["t"]}<textarea name="review" required rows="5" maxlength="1500"></textarea></label>
-<button class="btn b1" type="submit">{r["b"]}</button></form></div></section>'''
+<button class="btn b1" type="submit">{r["b"]}</button><p class="rmsg" role="status" aria-live="polite"></p></form></div></section>'''
 
 def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
     t = T[lang]; r = lambda p: rel(path, p)
@@ -140,6 +141,15 @@ def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
 <div class="cc"><h3>{t['phones']}</h3><p class="big">+992 98 529 01 33<small>{t['pc']}</small></p><p class="big">+992 20 803 05 03<small>{t['pw']}</small></p><a class="btn b1" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
 </div></div></section>
 <footer><div class="w">© {datetime.date.today().year} {e(NAME[lang])} · Instagram: <a href="{IG}" target="_blank" rel="noopener">@muhammad_neurolog</a> · {t['disc']}</div></footer>
+<script>{{const f=document.querySelector('.rform');if(f){{const m=f.querySelector('.rmsg'),bt=f.querySelector('button');
+f.addEventListener('submit',async ev=>{{ev.preventDefault();if(f._honey&&f._honey.value)return;bt.disabled=true;m.textContent=f.dataset.wait;
+const d={{name:f.name.value,who:f.who.value,review:f.review.value,_subject:f._subject.value,_template:'table',page:location.href}};
+try{{const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);
+const r=await fetch(f.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{{method:'POST',headers:{{'Content-Type':'application/json',Accept:'application/json'}},body:JSON.stringify(d),signal:ctl.signal}});
+if(!r.ok)throw 0;m.textContent=f.dataset.ok;f.reset();}}
+catch(e){{m.textContent=f.dataset.err+' ';const a=document.createElement('a');a.className='btn b1';a.style.marginTop='10px';a.textContent='WhatsApp';
+a.href='https://wa.me/992208030503?text='+encodeURIComponent((d.name||'')+': '+d.review);m.appendChild(a);}}
+bt.disabled=false;}});}}}}</script>
 <script>{{const i=document.querySelector('.ph img');if(i){{const f=()=>i.parentNode.classList.add('noimg');i.addEventListener('error',f);if(i.complete&&!i.naturalWidth)f()}}}}</script>
 </body>
 </html>'''
