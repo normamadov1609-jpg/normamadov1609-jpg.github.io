@@ -9,6 +9,11 @@ NAME = {"tg": "Муҳаммад Нормамадов", "ru": "Мухаммад �
 PHOTO = "https://res.cloudinary.com/r4qrsbbh/image/upload/c_fill,g_face,w_720,h_900,q_auto/brand/muhammad_scrubs_hammer.jpg"
 OG = "https://res.cloudinary.com/r4qrsbbh/image/upload/c_fill,g_face,w_1200,h_630/brand/muhammad_coat_portrait.jpg"
 WA = "https://wa.me/992208030503"
+CL = "https://res.cloudinary.com/r4qrsbbh/image/upload/"
+PORTRAIT = CL + "c_fill,g_face,w_520,h_520,q_auto/brand/muhammad_coat_portrait.jpg"
+GALLERY = ["insta/depression/slide_01","insta/10-pravil-sna/slide_01","insta/gad/slide_01","insta/panic_breathing/slide_01",
+           "insta/febrile-seizures/slide_01","insta/red_flags_1yr/slide_01","reels/tiki_2026-12-11_cover","reels/2026-12-10_4_mashqi_cover",
+           "reels/dast_karakht_2026_12_09_cover","insta/gtr_reel/cover"]
 MAP = "https://www.google.com/maps/search/?api=1&query=%D0%9D%D0%B5%D0%B2%D1%80%D0%BE%D0%BC%D0%B5%D0%B4+%D0%94%D1%83%D1%88%D0%B0%D0%BD%D0%B1%D0%B5"
 IG = "https://www.instagram.com/muhammad_neurolog/"
 
@@ -121,7 +126,7 @@ def ctab(lang):
 def inner_hero(lang, path, h1, sub):
     t = T[lang]
     return f'''<section class="ph2"><div class="w"><div class="crumb"><a href="{rel(path, PAGES['home'][lang])}">{t['home']}</a> / {e(h1)}</div>
-<h1>{e(h1)}</h1><p>{e(sub)}</p><div class="cta"><a class="btn b1" href="{WA}" target="_blank" rel="noopener">{t['book']}</a></div></div></section>'''
+<div class="ih"><div><h1>{e(h1)}</h1><p>{e(sub)}</p><div class="cta"><a class="btn b1" href="{WA}" target="_blank" rel="noopener">{t['book']}</a></div></div><img class="pt" src="{PORTRAIT}" alt="{e(NAME[lang])} — {e(t['prof'])}" loading="lazy" onerror="this.remove()"></div></div></section>'''
 
 def ul(items): return '<ul class="dot">' + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
 
@@ -213,6 +218,11 @@ def reviews_html(lang):
     cards = "".join(f'<div class="col"><p>«{e(r.get(lang) or r["text"])}»</p><b>{e(r.get("name",""))}</b></div>' for r in revs)
     return f'<section class="sec alt"><div class="w"><h2>{RV[lang]}</h2><div class="three">{cards}</div></div></section>'
 
+def gallery_html(lang):
+    h = "Аз Instagram-и ман" if lang == "tg" else "Из моего Instagram"
+    imgs = "".join(f'<a class="gi" href="{IG}" target="_blank" rel="noopener"><img src="{CL}c_fill,w_480,h_600,q_auto/{g}.jpg" alt="@muhammad_neurolog" loading="lazy" onerror="this.parentNode.remove()"></a>' for g in GALLERY)
+    return f'<section class="sec alt"><div class="w"><h2>{h}</h2><div class="gal">{imgs}</div><p style="margin-top:20px"><a class="btn b2" href="{IG}" target="_blank" rel="noopener">@muhammad_neurolog</a></p></div></section>'
+
 def faq_html(lang):
     q = "".join(f'<details class="col" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:800;font-size:19px">{e(a)}</summary><p style="margin:12px 0 0">{e(b)}</p></details>' for a, b in FAQ[lang])
     return f'<section class="sec"><div class="w prose"><h2>{FQ[lang]}</h2>{q}</div></section>'
@@ -248,7 +258,7 @@ def build():
 <div class="ph"><img src="{PHOTO}" alt="{e(n)} — {e(t['prof'])}"><div class="fb" aria-hidden="true">{n[0]}</div></div>
 </div></section>
 <section class="sec"><div class="w"><h2>{e(h['help'])}</h2><div class="three">{cards}</div></div></section>
-'''+about_html(lang)+reviews_html(lang)+f'''<section class="sec alt"><div class="w"><h2>{e(h['arts'])}</h2>{art_cards(lang, p, arts, 3)}</div></section>'''+faq_html(lang)
+'''+about_html(lang)+reviews_html(lang)+gallery_html(lang)+f'''<section class="sec"><div class="w"><h2>{e(h['arts'])}</h2>{art_cards(lang, p, arts, 3)}</div></section>'''+faq_html(lang)
         write(p, page(lang, p, PAGES["home"][other(lang)], h["title"].format(n=n), h["desc"], body, "home", [physician(lang), faq_ld(lang)]))
         # услуги
         for k in ("adult", "child", "psy"):
@@ -267,7 +277,7 @@ def build():
             ld = {"@context":"https://schema.org","@type":"MedicalWebPage","headline":m["title"],"description":m["desc"],"datePublished":m["date"],"inLanguage":lang,
                   "author":{"@type":"Physician","name":n,"url":SITE+"/"},"reviewedBy":{"@type":"Physician","name":n}}
             body = f'''<section class="ph2"><div class="w"><div class="crumb"><a href="{rel(p, PAGES['home'][lang])}">{t['home']}</a> / <a href="{rel(p, PAGES['arts'][lang])}">{ttl}</a></div><h1>{e(m['title'])}</h1></div></section>
-<section class="sec"><div class="w prose"><div class="meta">{e(n)}, {e(t['prof'])} · {m['date']}</div>{m['body']}</div></section>''' + ctab(lang)
+<section class="sec"><div class="w prose"><div class="meta">{e(n)}, {e(t['prof'])} · {m['date']}</div>{f'<img class="aimg" src="{CL}c_fill,w_720,h_900,q_auto/{m["image"]}.jpg" alt="{e(m["title"])}" loading="lazy" onerror="this.remove()">' if m.get("image") else ''}{m['body']}</div></section>''' + ctab(lang)
             write(p, page(lang, p, alt, f"{m['title']} | {n}", m["desc"], body, "arts", [ld]))
     sm = "".join(f"<url><loc>{SITE}/{u}</loc></url>" for u in urls)
     open(os.path.join(OUT, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>')
