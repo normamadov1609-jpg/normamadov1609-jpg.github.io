@@ -16,8 +16,8 @@ GALLERY = ["insta/depression/slide_01","insta/10-pravil-sna/slide_01","insta/gad
            "reels/dast_karakht_2026_12_09_cover","insta/gtr_reel/cover"]
 MAP = "https://www.google.com/maps/search/?api=1&query=%D0%9D%D0%B5%D0%B2%D1%80%D0%BE%D0%BC%D0%B5%D0%B4+%D0%94%D1%83%D1%88%D0%B0%D0%BD%D0%B1%D0%B5"
 IG = "https://www.instagram.com/muhammad_neurolog/"
-FORM_ALIAS = os.environ.get("FORM_ALIAS", "bc6d0b96f1c06bc8d5ed7ba642857da1")  # код-псевдоним FormSubmit из письма активации
-FORM = "https://formsubmit.co/" + FORM_ALIAS
+W3F_KEY = os.environ.get("W3F_KEY", "c702e3c6-3085-49d8-919f-e11a50b7f035")  # Web3Forms access key (публичный)
+FORM = "https://api.web3forms.com/submit"
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "dist")
@@ -94,7 +94,7 @@ def review_block(lang, path):
     return f'''<section class="sec" id="reviews"><div class="w">{shown}
 <form class="rform" action="{FORM}" method="POST" data-ok="{r['ok']}" data-wait="{r['wait']}" data-err="{r['err']}">
 <h2>{r["h"]}</h2><p class="lead">{r["p"]}</p>
-<input type="hidden" name="_subject" value="Отзыв с сайта ({lang})"><input type="hidden" name="_next" value="{nxt}"><input type="hidden" name="_template" value="table"><input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+<input type="hidden" name="access_key" value="{W3F_KEY}"><input type="hidden" name="subject" value="Отзыв с сайта ({lang})"><input type="hidden" name="from_name" value="Сайт Нормамадов"><input type="hidden" name="redirect" value="{nxt}"><input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
 <label>{r["n"]}<input name="name" required maxlength="60"></label>
 <label>{r["w"]}<select name="who"><option>{r["w1"]}</option><option>{r["w2"]}</option><option>{r["w3"]}</option></select></label>
 <label>{r["t"]}<textarea name="review" required rows="5" maxlength="1500"></textarea></label>
@@ -142,10 +142,10 @@ def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
 </div></div></section>
 <footer><div class="w">© {datetime.date.today().year} {e(NAME[lang])} · Instagram: <a href="{IG}" target="_blank" rel="noopener">@muhammad_neurolog</a> · {t['disc']}</div></footer>
 <script>{{const f=document.querySelector('.rform');if(f){{const m=f.querySelector('.rmsg'),bt=f.querySelector('button');
-f.addEventListener('submit',async ev=>{{ev.preventDefault();if(f._honey&&f._honey.value)return;bt.disabled=true;m.textContent=f.dataset.wait;
-const d={{name:f.name.value,who:f.who.value,review:f.review.value,_subject:f._subject.value,_template:'table',page:location.href}};
+f.addEventListener('submit',async ev=>{{ev.preventDefault();if(f.botcheck&&f.botcheck.checked)return;bt.disabled=true;m.textContent=f.dataset.wait;
+const d={{access_key:f.access_key.value,subject:f.subject.value,from_name:f.from_name.value,name:f.name.value,who:f.who.value,review:f.review.value,page:location.href}};
 try{{const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);
-const r=await fetch(f.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{{method:'POST',headers:{{'Content-Type':'application/json',Accept:'application/json'}},body:JSON.stringify(d),signal:ctl.signal}});
+const r=await fetch(f.action,{{method:'POST',headers:{{'Content-Type':'application/json',Accept:'application/json'}},body:JSON.stringify(d),signal:ctl.signal}});
 const j=await r.json().catch(()=>({{}}));if(!r.ok||String(j.success)!=='true')throw 0;m.textContent=f.dataset.ok;f.reset();}}
 catch(e){{HTMLFormElement.prototype.submit.call(f);}}
 bt.disabled=false;}});}}}}</script>

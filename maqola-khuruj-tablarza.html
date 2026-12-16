@@ -32,9 +32,9 @@
 <p>Кӯдакро ба неврологи кӯдакона нишон диҳед. Муҳим аст муайян кунем, ки ин хуруҷи оддии фебрилӣ аст ё мураккаб, ва оё ташхисҳои иловагӣ лозиманд. Доруи зидди табларза кӯдакро аз хуруҷи навбатӣ пурра муҳофизат намекунад, аммо ҳолати ӯро беҳтар мекунад.</p>
 </div></section><section class="sec"><div class="w"><div class="ctab"><h2>Шумо метавонед ба ман муроҷиат кунед — дар клиника ё онлайн</h2><div class="cta"><a class="btn b1" href="https://wa.me/992208030503" target="_blank" rel="noopener">Сабт дар WhatsApp</a></div></div></div></section>
 <section class="sec" id="reviews"><div class="w"><h2>Фикрҳои беморон</h2><div class="three" style="margin-bottom:36px"><div class="col"><p>«Очень понравился приём. Врач спокойно выслушал, всё проверил и понятно объяснил, что со мной происходит. Уже стало легче, смело могу посоветовать.»</p><b>Бабачанова М., бемор / пациент</b></div></div>
-<form class="rform" action="https://formsubmit.co/bc6d0b96f1c06bc8d5ed7ba642857da1" method="POST" data-ok="Ташаккур! Фикри шумо қабул шуд ва пас аз санҷиш дар сайт нашр мешавад." data-wait="Фиристода истодааст…" data-err="Фиристодан нашуд. Лутфан, фикри худро тавассути WhatsApp фиристед:">
+<form class="rform" action="https://api.web3forms.com/submit" method="POST" data-ok="Ташаккур! Фикри шумо қабул шуд ва пас аз санҷиш дар сайт нашр мешавад." data-wait="Фиристода истодааст…" data-err="Фиристодан нашуд. Лутфан, фикри худро тавассути WhatsApp фиристед:">
 <h2>Фикри худро нависед</h2><p class="lead">Агар шумо ё кӯдаки шумо дар қабул будед, фикри шумо ба дигарон кӯмак мекунад. Фикрҳо пас аз санҷиш дар сайт нашр мешаванд.</p>
-<input type="hidden" name="_subject" value="Отзыв с сайта (tg)"><input type="hidden" name="_next" value="https://normamadov1609-jpg.github.io/spasibo.html"><input type="hidden" name="_template" value="table"><input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+<input type="hidden" name="access_key" value="c702e3c6-3085-49d8-919f-e11a50b7f035"><input type="hidden" name="subject" value="Отзыв с сайта (tg)"><input type="hidden" name="from_name" value="Сайт Нормамадов"><input type="hidden" name="redirect" value="https://normamadov1609-jpg.github.io/spasibo.html"><input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
 <label>Ном (масалан: Фарзона Р.)<input name="name" required maxlength="60"></label>
 <label>Шумо кӣ ҳастед?<select name="who"><option>Бемор</option><option>Падар/модари бемор</option><option>Психотерапия онлайн</option></select></label>
 <label>Фикри шумо<textarea name="review" required rows="5" maxlength="1500"></textarea></label>
@@ -48,10 +48,10 @@
 </div></div></section>
 <footer><div class="w">© 2026 Муҳаммад Нормамадов · Instagram: <a href="https://www.instagram.com/muhammad_neurolog/" target="_blank" rel="noopener">@muhammad_neurolog</a> · Маълумоти сайт машварати духтурро иваз намекунад.</div></footer>
 <script>{const f=document.querySelector('.rform');if(f){const m=f.querySelector('.rmsg'),bt=f.querySelector('button');
-f.addEventListener('submit',async ev=>{ev.preventDefault();if(f._honey&&f._honey.value)return;bt.disabled=true;m.textContent=f.dataset.wait;
-const d={name:f.name.value,who:f.who.value,review:f.review.value,_subject:f._subject.value,_template:'table',page:location.href};
+f.addEventListener('submit',async ev=>{ev.preventDefault();if(f.botcheck&&f.botcheck.checked)return;bt.disabled=true;m.textContent=f.dataset.wait;
+const d={access_key:f.access_key.value,subject:f.subject.value,from_name:f.from_name.value,name:f.name.value,who:f.who.value,review:f.review.value,page:location.href};
 try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);
-const r=await fetch(f.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d),signal:ctl.signal});
+const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d),signal:ctl.signal});
 const j=await r.json().catch(()=>({}));if(!r.ok||String(j.success)!=='true')throw 0;m.textContent=f.dataset.ok;f.reset();}
 catch(e){HTMLFormElement.prototype.submit.call(f);}
 bt.disabled=false;});}}</script>
