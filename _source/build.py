@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Сборка сайта. Чтобы добавить статью: положите 2 файла в content/articles/
+(<имя>.tg.html и <имя>.ru.html) и запустите: python3 build.py  → готовый сайт в папке dist/"""
+import os, re, json, shutil, html, datetime
+
+# ===== НАСТРОЙКИ =====
+SITE = "https://normamadov1609-jpg.github.io"  # адрес сайта
+NAME = {"tg": "Муҳаммад Нормамадов", "ru": "Мухаммад Нормамадов"}
+PHOTO = "https://res.cloudinary.com/r4qrsbbh/image/upload/c_fill,g_face,w_720,h_900,q_auto/brand/muhammad_scrubs_hammer.jpg"
+OG = "https://res.cloudinary.com/r4qrsbbh/image/upload/c_fill,g_face,w_1200,h_630/brand/muhammad_coat_portrait.jpg"
+WA = "https://wa.me/992208030503"
+MAP = "https://www.google.com/maps/search/?api=1&query=%D0%9D%D0%B5%D0%B2%D1%80%D0%BE%D0%BC%D0%B5%D0%B4+%D0%94%D1%83%D1%88%D0%B0%D0%BD%D0%B1%D0%B5"
+IG = "https://www.instagram.com/muhammad_neurolog/"
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, "dist")
+
+# путь страницы для каждого языка (таджикский в корне, русский в /ru/)
+PAGES = {
+ "home":  {"tg": "index.html",        "ru": "ru/index.html"},
+ "adult": {"tg": "nevrolog.html",     "ru": "ru/nevrolog.html"},
+ "child": {"tg": "nevrologi-kudakon.html", "ru": "ru/detskiy-nevrolog.html"},
+ "psy":   {"tg": "psixoterapevt.html", "ru": "ru/psihoterapevt.html"},
+ "arts":  {"tg": "maqolaho.html",     "ru": "ru/stati.html"},
+}
+
+T = {
+ "tg": dict(prof="невролог ва психотерапевт", city="дар Душанбе", nav=[("adult","Невролог"),("child","Неврологи кӯдакона"),("psy","Психотерапевт онлайн"),("arts","Мақолаҳо")],
+   book="Сабт дар WhatsApp", online="Машварати онлайн", home="Асосӣ", more="Муфассал →", read="Хондан →",
+   cta="Шумо метавонед ба ман муроҷиат кунед — дар клиника ё онлайн", contact="Суроға ва сабт", clinic="Клиника",
+   addr="«Невромед», Душанбе — назди ҳалқаи роҳ, наздикии Политехникум (Коллеҷи ҷумҳуриявӣ)", mapb="Дар харита кушодан",
+   hours="Соатҳои корӣ", h1="Душанбе–Ҷумъа", h2="Шанбе", hon="Онлайн — бо вақти мувофиқ", phones="Телефонҳо",
+   pc="клиника", pw="сабт ва онлайн (WhatsApp)", disc="Маълумоти сайт машварати духтурро иваз намекунад.", other="RU"),
+ "ru": dict(prof="невролог и психотерапевт", city="в Душанбе", nav=[("adult","Невролог"),("child","Детский невролог"),("psy","Психотерапевт онлайн"),("arts","Статьи")],
+   book="Записаться в WhatsApp", online="Онлайн-консультация", home="Главная", more="Подробнее →", read="Читать →",
+   cta="Вы можете обратиться ко мне — в клинике или онлайн", contact="Адрес и запись", clinic="Клиника",
+   addr="«Невромед», Душанбе — у кольцевой дороги, возле Политехникума (Республиканский колледж)", mapb="Открыть на карте",
+   hours="Часы работы", h1="Пн–Пт", h2="Сб", hon="Онлайн — по согласованию", phones="Телефоны",
+   pc="клиника", pw="запись и онлайн (WhatsApp)", disc="Информация на сайте не заменяет консультацию врача.", other="TJ"),
+}
+
+def rel(frm, to):
+    return os.path.relpath(to, os.path.dirname(frm) or ".").replace(os.sep, "/")
+
+def e(s): return html.escape(s, quote=True)
+
+# ===== СТАТЬИ =====
+def load_articles():
+    arts = {}
+    d = os.path.join(ROOT, "content", "articles")
+    for f in sorted(os.listdir(d)):
+        m = re.match(r"(.+)\.(tg|ru)\.html$", f)
+        if not m: continue
+        key, lang = m.groups()
+        raw = open(os.path.join(d, f), encoding="utf8").read()
+        head, body = re.match(r"---\n(.*?)\n---\n(.*)", raw, re.S).groups()
+        meta = dict(l.split(": ", 1) for l in head.splitlines() if ": " in l)
+        meta["body"] = body
+        meta["path"] = ("" if lang == "tg" else "ru/") + "maqola-" + meta["slug"] + ".html" if lang == "tg" else "ru/statya-" + meta["slug"] + ".html"
+        arts.setdefault(key, {})[lang] = meta
+    return sorted(arts.values(), key=lambda a: a["tg"]["date"] if "tg" in a else a["ru"]["date"], reverse=True)
+
+# ===== ШАБЛОН =====
+def physician(lang):
+    return {"@context":"https://schema.org","@type":"Physician","name":f"{NAME[lang]} — {T[lang]['prof']}",
+      "url":SITE+"/"+("" if lang=="tg" else "ru/"),"image":OG,"telephone":"+992985290133",
+      "medicalSpecialty":["Neurologic","Pediatric","Psychiatric"],
+      "address":{"@type":"PostalAddress","streetAddress":T[lang]["addr"],"addressLocality":"Душанбе","addressCountry":"TJ"},
+      "openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"16:00"},
+        {"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"09:00","closes":"13:00"}],
+      "sameAs":[IG]}
+
+def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
+    t = T[lang]; r = lambda p: rel(path, p)
+    nav = "".join(f'<a href="{r(PAGES[k][lang])}"{" aria-current=page" if k==active else ""}>{e(n)}</a>' for k, n in t["nav"])
+    lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
+    tg_p, ru_p = (path, alt_path) if lang == "tg" else (alt_path, path)
+    hl = "tg" if lang == "tg" else "ru"
+    return f'''<!DOCTYPE html>
+<html lang="{hl}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title>
+<meta name="claude:search" content="Сайт врача-невролога и психотерапевта в Душанбе: отдельные таджикская и русская версии, страницы о неврологии взрослых и детей, онлайн-психотерапии, статьи и запись через WhatsApp. Похож на сайт частного врача.">
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{SITE}/{path.replace('index.html','')}">
+<link rel="alternate" hreflang="tg" href="{SITE}/{tg_p.replace('index.html','')}">
+<link rel="alternate" hreflang="ru" href="{SITE}/{ru_p.replace('index.html','')}">
+<link rel="alternate" hreflang="x-default" href="{SITE}/{tg_p.replace('index.html','')}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{OG}"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{r('assets/style.css')}">
+{lds}
+</head>
+<body>
+<header><div class="w">
+<a class="logo" href="{r(PAGES['home'][lang])}">{e(NAME[lang])}<span>.</span><small>{e(t['prof'])}</small></a>
+<nav class="m">{nav}</nav>
+<a class="lang" href="{r(alt_path)}" hreflang="{'ru' if lang=='tg' else 'tg'}">{t['other']}</a>
+</div><nav class="sub">{nav}</nav></header>
+{body}
+<section class="sec alt" id="contact"><div class="w">
+<h2>{e(t['contact'])}</h2>
+<div class="cg">
+<div class="cc"><h3>{t['clinic']}</h3><p class="big">{e(t['addr'])}</p><a class="btn b2" href="{MAP}" target="_blank" rel="noopener">{t['mapb']}</a></div>
+<div class="cc"><h3>{t['hours']}</h3><p class="big">{t['h1']} 9:00–16:00<br>{t['h2']} 9:00–13:00</p><small>{t['hon']}</small></div>
+<div class="cc"><h3>{t['phones']}</h3><p class="big">+992 98 529 01 33<small>{t['pc']}</small></p><p class="big">+992 20 803 05 03<small>{t['pw']}</small></p><a class="btn b1" href="{WA}" target="_blank" rel="noopener">WhatsApp</a></div>
+</div></div></section>
+<footer><div class="w">© {datetime.date.today().year} {e(NAME[lang])} · Instagram: <a href="{IG}" target="_blank" rel="noopener">@muhammad_neurolog</a> · {t['disc']}</div></footer>
+<script>{{const i=document.querySelector('.ph img');if(i){{const f=()=>i.parentNode.classList.add('noimg');i.addEventListener('error',f);if(i.complete&&!i.naturalWidth)f()}}}}</script>
+</body>
+</html>'''
+
+def ctab(lang):
+    t = T[lang]
+    return f'<section class="sec"><div class="w"><div class="ctab"><h2>{e(t["cta"])}</h2><div class="cta"><a class="btn b1" href="{WA}" target="_blank" rel="noopener">{t["book"]}</a></div></div></div></section>'
+
+def inner_hero(lang, path, h1, sub):
+    t = T[lang]
+    return f'''<section class="ph2"><div class="w"><div class="crumb"><a href="{rel(path, PAGES['home'][lang])}">{t['home']}</a> / {e(h1)}</div>
+<h1>{e(h1)}</h1><p>{e(sub)}</p><div class="cta"><a class="btn b1" href="{WA}" target="_blank" rel="noopener">{t['book']}</a></div></div></section>'''
+
+def ul(items): return '<ul class="dot">' + "".join(f"<li>{x}</li>" for x in items) + "</ul>"
+
+# ===== ТЕКСТЫ СТРАНИЦ =====
+C = {
+"adult": {
+ "tg": dict(title="Невролог дар Душанбе — қабули калонсолон | {n}", desc="Невролог барои калонсолон дар Душанбе: сардард ва мигрен, чарх задани сар, дарди камар ва гардан, карахтӣ, хуруҷ, бехобӣ. Клиникаи Невромед, сабт тавассути WhatsApp.",
+   h1="Невролог барои калонсолон дар Душанбе", sub="Муоина, ташхис ва нақшаи табобат дар асоси тавсияҳои муосири байналмилалӣ. Клиникаи «Невромед».",
+   blocks=[("Шумо метавонед ба ман муроҷиат кунед, агар:", ["Сардард ва мигрен","Чарх задани сар ва ноустуворӣ ҳангоми роҳ","Дарди камар, гардан, «чурраи диск»","Карахтӣ, сӯзиш ё сустии дасту по","Хуруҷ (припадки), беҳушӣ","Бехобӣ ва хастагии доимӣ","Ларзиши дастҳо","Оқибатҳои инсулт ва зарбаи сар"]),
+           ("Қабул чӣ тавр мегузарад?", ["Сӯҳбати муфассал: кай сар шуд, чӣ зиёд ё кам мекунад","Муоинаи неврологӣ: рефлексҳо, ҳиссиёт, қувва, ҳамоҳангӣ","Агар лозим бошад — ташхисҳо (МРТ, ЭЭГ, таҳлилҳо); ташхисҳои зиёдатӣ таъин намекунам","Нақшаи табобат ва тавсияҳои аниқ, ки фаҳмо ҳастанд"])]),
+ "ru": dict(title="Невролог в Душанбе — приём взрослых | {n}", desc="Невролог для взрослых в Душанбе: головная боль и мигрень, головокружение, боли в спине и шее, онемение, припадки, бессонница. Клиника Невромед, запись через WhatsApp.",
+   h1="Невролог для взрослых в Душанбе", sub="Осмотр, диагностика и план лечения по современным международным рекомендациям. Клиника «Невромед».",
+   blocks=[("Вы можете обратиться ко мне, если:", ["Головная боль и мигрень","Головокружение и неустойчивость при ходьбе","Боли в спине и шее, «грыжа диска»","Онемение, жжение или слабость в руках и ногах","Припадки, потери сознания","Бессонница и постоянная усталость","Дрожание рук","Последствия инсульта и травмы головы"]),
+           ("Как проходит приём?", ["Подробная беседа: когда началось, что усиливает и облегчает","Неврологический осмотр: рефлексы, чувствительность, сила, координация","При необходимости — обследования (МРТ, ЭЭГ, анализы); лишнего не назначаю","План лечения и понятные конкретные рекомендации"])])},
+"child": {
+ "tg": dict(title="Неврологи кӯдакона дар Душанбе | {n}", desc="Неврологи кӯдакона дар Душанбе: муоинаи навзодон ва тифлон, дер монданӣ дар инкишоф ва нутқ, хуруҷ ҳангоми табларза, тикҳо, шабпешобкунӣ (энурез), лакнат.",
+   h1="Неврологи кӯдакона дар Душанбе", sub="Аз навзодон то наврасон. Бо меҳрубонӣ, бе шитоб ва бо фаҳмондани ҳама чиз ба волидон.",
+   blocks=[("Шумо метавонед бо кӯдак ба ман муроҷиат кунед, агар:", ["Муоинаи навзод ва тифл (дар 1, 3, 6, 12 моҳагӣ)","Дер монданӣ дар инкишоф ё нутқ","Хуруҷ ҳангоми табларза (фебрильные судороги)","Тикҳо — ҳаракатҳо ё садоҳои такроршаванда","Шабпешобкунӣ (энурез)","Лакнат (заикание)","Сардард дар кӯдакон","Ноором будан, бехобӣ, диққати паст"]),
+           ("Волидон бояд донанд", ["Бисёр «мушкилот» — варианти меъёри инкишоф мебошанд; вазифаи ман — фарқ кардани онҳо","Ташхисҳо танҳо вақте таъин мешаванд, ки воқеан лозиманд","Ба волидон машқҳо ва тавсияҳои аниқ барои хона медиҳам","Ҳангоми хуруҷи дарозтар аз 5 дақиқа — фавран ба ёрии таъҷилӣ занг занед"])]),
+ "ru": dict(title="Детский невролог в Душанбе | {n}", desc="Детский невролог в Душанбе: осмотр новорождённых и младенцев, задержка развития и речи, фебрильные судороги, тики, энурез, заикание.",
+   h1="Детский невролог в Душанбе", sub="От новорождённых до подростков. Бережно, без спешки и с понятными объяснениями для родителей.",
+   blocks=[("Вы можете обратиться ко мне с ребёнком, если:", ["Осмотр новорождённого и младенца (в 1, 3, 6, 12 месяцев)","Задержка развития или речи","Фебрильные судороги (судороги при температуре)","Тики — повторяющиеся движения или звуки","Ночное недержание мочи (энурез)","Заикание","Головные боли у детей","Беспокойство, плохой сон, невнимательность"]),
+           ("Что важно знать родителям", ["Многие «проблемы» — вариант нормы развития; моя задача — отличить их","Обследования назначаю только когда они действительно нужны","Даю родителям упражнения и конкретные рекомендации для дома","При судорогах дольше 5 минут — сразу вызывайте скорую"])])},
+"psy": {
+ "tg": dict(title="Психотерапевт онлайн ва дар Душанбе | {n}", desc="Психотерапевт дар Душанбе ва онлайн: изтироб, ҳамлаҳои воҳима, депрессия, неврозҳо, бехобӣ. КПТ, ACT, схема-терапия, DBT. Машварат аз хона тавассути видео.",
+   h1="Психотерапевт — онлайн ва дар Душанбе", sub="Аз хона, бе навбат ва бе роҳ. Барои онҳое, ки дар Тоҷикистон ё хориҷа зиндагӣ мекунанд.",
+   blocks=[("Шумо метавонед ба ман муроҷиат кунед, агар:", ["Изтироби доимӣ ва фикрҳои ташвишовар","Ҳамлаҳои воҳима (панические атаки)","Депрессия, бемайлӣ, хастагии рӯҳӣ","Неврозҳо ва фикрҳои пайваста (навязчивые мысли)","Бехобӣ аз асаб","Тарс аз бемориҳо (ипохондрия)"]),
+           ("Чӣ тавр кор мекунем?", ["Дар WhatsApp менависед ва вақти мувофиқро интихоб мекунем","Сессияи видеоӣ аз телефон, дар ҷои ором","Усулҳои исботшуда: КПТ, ACT, схема-терапия, малакаҳои DBT","Баъди ҳар сессия — машқҳо ва қадамҳои аниқ барои ҳар рӯз"])]),
+ "ru": dict(title="Психотерапевт онлайн и в Душанбе | {n}", desc="Психотерапевт в Душанбе и онлайн: тревога, панические атаки, депрессия, неврозы, бессонница. КПТ, ACT, схема-терапия, DBT. Консультации из дома по видео.",
+   h1="Психотерапевт — онлайн и в Душанбе", sub="Из дома, без очередей и дороги. Для тех, кто живёт в Таджикистане или за рубежом.",
+   blocks=[("Вы можете обратиться ко мне, если:", ["Постоянная тревога и беспокойные мысли","Панические атаки","Депрессия, апатия, эмоциональное истощение","Неврозы и навязчивые мысли","Бессонница на нервной почве","Страх болезней (ипохондрия)"]),
+           ("Как мы работаем?", ["Вы пишете в WhatsApp, и мы выбираем удобное время","Видеосессия с телефона, в спокойном месте","Доказательные методы: КПТ, ACT, схема-терапия, навыки DBT","После каждой сессии — упражнения и конкретные шаги на каждый день"])])},
+}
+
+HOME = {
+ "tg": dict(title="{n} — невролог, неврологи кӯдакона ва психотерапевт дар Душанбе", desc="Невролог барои калонсолон ва кӯдакон ва психотерапевт дар Душанбе (клиникаи Невромед). Психотерапияи онлайн: изтироб, депрессия, ҳамлаҳои воҳима. Сабт тавассути WhatsApp.",
+   h1="Невролог ва психотерапевт дар Душанбе", p="Қабули калонсолон ва кӯдакон дар клиникаи «Невромед». Агар дур бошед — психотерапия онлайн, аз ҳар шаҳр ва кишвар.",
+   cards=[("adult","Невролог барои калонсолон","Сардард, чарх задани сар, дарди камар, карахтӣ, хуруҷ."),("child","Неврологи кӯдакона","Навзодон, инкишоф ва нутқ, тикҳо, энурез, лакнат."),("psy","Психотерапевт онлайн","Изтироб, ҳамлаҳои воҳима, депрессия, неврозҳо.")],
+   help="Ба кӣ кӯмак мекунам", arts="Мақолаҳои нав"),
+ "ru": dict(title="{n} — невролог, детский невролог и психотерапевт в Душанбе", desc="Невролог для взрослых и детей и психотерапевт в Душанбе (клиника Невромед). Онлайн-психотерапия: тревога, депрессия, панические атаки. Запись через WhatsApp.",
+   h1="Невролог и психотерапевт в Душанбе", p="Приём взрослых и детей в клинике «Невромед». Если вы далеко — психотерапия онлайн из любого города и страны.",
+   cards=[("adult","Невролог для взрослых","Головная боль, головокружение, боли в спине, онемение, припадки."),("child","Детский невролог","Новорождённые, развитие и речь, тики, энурез, заикание."),("psy","Психотерапевт онлайн","Тревога, панические атаки, депрессия, неврозы.")],
+   help="С чем я помогаю", arts="Новые статьи"),
+}
+
+def art_cards(lang, path, arts, n=None):
+    t = T[lang]; out = []
+    for a in arts[:n] if n else arts:
+        if lang not in a: continue
+        m = a[lang]
+        out.append(f'<a class="col" href="{rel(path, m["path"])}"><h3>{e(m["title"])}</h3><p>{e(m["desc"])}</p><span class="more">{t["read"]}</span></a>')
+    return '<div class="three">' + "".join(out) + "</div>"
+
+def build():
+    if os.path.exists(OUT): shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, "ru")); shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
+    arts = load_articles(); urls = []
+    other = lambda l: "ru" if l == "tg" else "tg"
+    def write(p, s):
+        open(os.path.join(OUT, p), "w", encoding="utf8").write(s); urls.append(p.replace("index.html", ""))
+    for lang in ("tg", "ru"):
+        t = T[lang]; n = NAME[lang]
+        # главная
+        h = HOME[lang]; p = PAGES["home"][lang]
+        cards = "".join(f'<a class="col" href="{rel(p, PAGES[k][lang])}"><h3>{e(a)}</h3><p>{e(b)}</p><span class="more">{t["more"]}</span></a>' for k, a, b in h["cards"])
+        tags = "".join(f'<a href="{rel(p, PAGES[k][lang])}">{e(a)}</a>' for k, a, b in h["cards"])
+        body = f'''<section class="hero"><div class="w"><div class="txt">
+<h1>{e(h['h1'])}</h1><p>{e(h['p'])}</p>
+<div class="cta"><a class="btn b1" href="{WA}" target="_blank" rel="noopener">{t['book']}</a><a class="btn b2" href="{rel(p, PAGES['psy'][lang])}">{t['online']}</a></div>
+<div class="tags">{tags}</div></div>
+<div class="ph"><img src="{PHOTO}" alt="{e(n)} — {e(t['prof'])}"><div class="fb" aria-hidden="true">{n[0]}</div></div>
+</div></section>
+<section class="sec"><div class="w"><h2>{e(h['help'])}</h2><div class="three">{cards}</div></div></section>
+<section class="sec alt"><div class="w"><h2>{e(h['arts'])}</h2>{art_cards(lang, p, arts, 3)}</div></section>'''
+        write(p, page(lang, p, PAGES["home"][other(lang)], h["title"].format(n=n), h["desc"], body, "home", [physician(lang)]))
+        # услуги
+        for k in ("adult", "child", "psy"):
+            c = C[k][lang]; p = PAGES[k][lang]
+            blocks = "".join(f'<div class="col"><h3>{e(bt)}</h3>{ul([e(x) for x in items])}</div>' for bt, items in c["blocks"])
+            body = inner_hero(lang, p, c["h1"], c["sub"]) + f'<section class="sec"><div class="w"><div class="two">{blocks}</div></div></section>' + ctab(lang)
+            write(p, page(lang, p, PAGES[k][other(lang)], c["title"].format(n=n), c["desc"], body, k, [physician(lang)]))
+        # список статей
+        p = PAGES["arts"][lang]; ttl = dict(t["nav"])["arts"]
+        body = inner_hero(lang, p, ttl, "Бо забони содда, дар асоси тавсияҳои муосири илмӣ." if lang == "tg" else "Простым языком, на основе современных научных рекомендаций.") + f'<section class="sec"><div class="w">{art_cards(lang, p, arts)}</div></section>'
+        write(p, page(lang, p, PAGES["arts"][other(lang)], f"{ttl} — {n}, {t['prof']}", "Мақолаҳо дар бораи неврология ва психотерапия." if lang == "tg" else "Статьи о неврологии и психотерапии.", body, "arts"))
+        # статьи
+        for a in arts:
+            if lang not in a: continue
+            m = a[lang]; p = m["path"]; alt = a.get(other(lang), m)["path"]
+            ld = {"@context":"https://schema.org","@type":"MedicalWebPage","headline":m["title"],"description":m["desc"],"datePublished":m["date"],"inLanguage":lang,
+                  "author":{"@type":"Physician","name":n,"url":SITE+"/"},"reviewedBy":{"@type":"Physician","name":n}}
+            body = f'''<section class="ph2"><div class="w"><div class="crumb"><a href="{rel(p, PAGES['home'][lang])}">{t['home']}</a> / <a href="{rel(p, PAGES['arts'][lang])}">{ttl}</a></div><h1>{e(m['title'])}</h1></div></section>
+<section class="sec"><div class="w prose"><div class="meta">{e(n)}, {e(t['prof'])} · {m['date']}</div>{m['body']}</div></section>''' + ctab(lang)
+            write(p, page(lang, p, alt, f"{m['title']} | {n}", m["desc"], body, "arts", [ld]))
+    sm = "".join(f"<url><loc>{SITE}/{u}</loc></url>" for u in urls)
+    open(os.path.join(OUT, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>')
+    open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
+    print(len(urls), "pages")
+
+if __name__ == "__main__": build()

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://normamadov1609-jpg.github.io/sitemap.xml
