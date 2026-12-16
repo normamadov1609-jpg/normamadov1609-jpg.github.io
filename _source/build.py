@@ -84,6 +84,7 @@ def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
 <title>{e(title)}</title>
 <meta name="claude:search" content="Сайт врача-невролога и психотерапевта в Душанбе: отдельные таджикская и русская версии, страницы о неврологии взрослых и детей, онлайн-психотерапии, статьи и запись через WhatsApp. Похож на сайт частного врача.">
 <meta name="description" content="{e(desc)}">
+<meta name="google-site-verification" content="0qUSa7qQhqyqdZJfstthQMZL1OnHy4f-dqpVwsd7AEs" />
 <link rel="canonical" href="{SITE}/{path.replace('index.html','')}">
 <link rel="alternate" hreflang="tg" href="{SITE}/{tg_p.replace('index.html','')}">
 <link rel="alternate" hreflang="ru" href="{SITE}/{ru_p.replace('index.html','')}">
