@@ -279,6 +279,17 @@ def build():
             body = f'''<section class="ph2"><div class="w"><div class="crumb"><a href="{rel(p, PAGES['home'][lang])}">{t['home']}</a> / <a href="{rel(p, PAGES['arts'][lang])}">{ttl}</a></div><h1>{e(m['title'])}</h1></div></section>
 <section class="sec"><div class="w prose"><div class="meta">{e(n)}, {e(t['prof'])} · {m['date']}</div>{f'<img class="aimg" src="{CL}c_fill,w_720,h_900,q_auto/{m["image"]}.jpg" alt="{e(m["title"])}" loading="lazy" onerror="this.remove()">' if m.get("image") else ''}{m['body']}</div></section>''' + ctab(lang)
             write(p, page(lang, p, alt, f"{m['title']} | {n}", m["desc"], body, "arts", [ld]))
+
+    # страница отзыва
+    rtxt = "Ассалому алейкум! Фикри ман дар бораи духтур Муҳаммад Нормамадов (метавонад дар сайт нашр шавад): "
+    rwa = WA + "?text=" + __import__("urllib.parse").parse.quote(rtxt)
+    rbody = f'''<section class="ph2" style="min-height:70vh"><div class="w" style="max-width:640px">
+<h1>Фикри худро нависед<br><span style="font-size:.6em;color:#cfe5e8">Оставьте отзыв</span></h1>
+<p>Фикри шумо ба одамони дигар кӯмак мекунад, ки духтури худро ёбанд. Ташаккур!<br><span style="font-size:.9em">Ваш отзыв поможет другим людям найти своего врача. Спасибо!</span></p>
+<div class="cta"><a class="btn b1" href="{rwa}">✍️ Навиштан дар WhatsApp / Написать в WhatsApp</a></div>
+<p style="margin-top:24px;font-size:15px">WhatsApp: +992 20 803 05 03 · Instagram: <a href="{IG}">@muhammad_neurolog</a></p>
+<p style="margin-top:8px"><a href="index.html" style="color:#fff">← Саҳифаи асосӣ / Главная</a></p></div></section>'''
+    open(os.path.join(OUT, "otzyv.html"), "w", encoding="utf8").write(f'''<!DOCTYPE html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Фикр дар бораи духтур {NAME["tg"]} | Отзыв</title><meta name="robots" content="noindex"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/style.css"></head><body style="background:#0b4f5c">{rbody}</body></html>''')
     sm = "".join(f"<url><loc>{SITE}/{u}</loc></url>" for u in urls)
     open(os.path.join(OUT, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>')
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
