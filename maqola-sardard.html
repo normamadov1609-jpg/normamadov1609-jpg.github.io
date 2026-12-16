@@ -54,9 +54,8 @@ f.addEventListener('submit',async ev=>{ev.preventDefault();if(f._honey&&f._honey
 const d={name:f.name.value,who:f.who.value,review:f.review.value,_subject:f._subject.value,_template:'table',page:location.href};
 try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);
 const r=await fetch(f.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d),signal:ctl.signal});
-if(!r.ok)throw 0;m.textContent=f.dataset.ok;f.reset();}
-catch(e){m.textContent=f.dataset.err+' ';const a=document.createElement('a');a.className='btn b1';a.style.marginTop='10px';a.textContent='WhatsApp';
-a.href='https://wa.me/992208030503?text='+encodeURIComponent((d.name||'')+': '+d.review);m.appendChild(a);}
+const j=await r.json().catch(()=>({}));if(!r.ok||String(j.success)!=='true')throw 0;m.textContent=f.dataset.ok;f.reset();}
+catch(e){HTMLFormElement.prototype.submit.call(f);}
 bt.disabled=false;});}}</script>
 <script>{const i=document.querySelector('.ph img');if(i){const f=()=>i.parentNode.classList.add('noimg');i.addEventListener('error',f);if(i.complete&&!i.naturalWidth)f()}}</script>
 </body>
