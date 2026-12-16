@@ -16,6 +16,7 @@ GALLERY = ["insta/depression/slide_01","insta/10-pravil-sna/slide_01","insta/gad
            "reels/dast_karakht_2026_12_09_cover","insta/gtr_reel/cover"]
 MAP = "https://www.google.com/maps/search/?api=1&query=%D0%9D%D0%B5%D0%B2%D1%80%D0%BE%D0%BC%D0%B5%D0%B4+%D0%94%D1%83%D1%88%D0%B0%D0%BD%D0%B1%D0%B5"
 IG = "https://www.instagram.com/muhammad_neurolog/"
+FORM = "https://formsubmit.co/normamadov1609@icloud.com"  # после подтверждения можно заменить на код-псевдоним
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "dist")
@@ -75,6 +76,29 @@ def physician(lang):
         {"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"09:00","closes":"13:00"}],
       "sameAs":[IG]}
 
+
+RF = {
+ "tg": dict(h="Фикри худро нависед", p="Агар шумо ё кӯдаки шумо дар қабул будед, фикри шумо ба дигарон кӯмак мекунад. Фикрҳо пас аз санҷиш дар сайт нашр мешаванд.",
+            n="Ном (масалан: Фарзона Р.)", w="Шумо кӣ ҳастед?", w1="Бемор", w2="Падар/модари бемор", w3="Психотерапия онлайн", t="Фикри шумо", b="Фиристодан", rv="Фикрҳои беморон"),
+ "ru": dict(h="Оставьте отзыв", p="Если вы или ваш ребёнок были на приёме, ваш отзыв поможет другим. Отзывы публикуются на сайте после проверки.",
+            n="Имя (например: Фарзона Р.)", w="Кто вы?", w1="Пациент", w2="Родитель пациента", w3="Онлайн-психотерапия", t="Ваш отзыв", b="Отправить", rv="Отзывы пациентов"),
+}
+def review_block(lang, path):
+    r = RF[lang]
+    try: revs = json.load(open(os.path.join(ROOT, "content", "reviews.json"), encoding="utf8"))
+    except Exception: revs = []
+    cards = "".join(f'<div class="col"><p>«{e(x.get(lang) or x.get("text",""))}»</p><b>{e(x.get("name",""))}</b></div>' for x in revs if x.get(lang) or x.get("text"))
+    shown = f'<h2>{r["rv"]}</h2><div class="three" style="margin-bottom:36px">{cards}</div>' if cards else ""
+    nxt = SITE + "/" + ("spasibo.html" if lang == "tg" else "ru/spasibo.html")
+    return f'''<section class="sec" id="reviews"><div class="w">{shown}
+<form class="rform" action="{FORM}" method="POST">
+<h2>{r["h"]}</h2><p class="lead">{r["p"]}</p>
+<input type="hidden" name="_subject" value="Отзыв с сайта ({lang})"><input type="hidden" name="_next" value="{nxt}"><input type="hidden" name="_template" value="table"><input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+<label>{r["n"]}<input name="name" required maxlength="60"></label>
+<label>{r["w"]}<select name="who"><option>{r["w1"]}</option><option>{r["w2"]}</option><option>{r["w3"]}</option></select></label>
+<label>{r["t"]}<textarea name="review" required rows="5" maxlength="1500"></textarea></label>
+<button class="btn b1" type="submit">{r["b"]}</button></form></div></section>'''
+
 def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
     t = T[lang]; r = lambda p: rel(path, p)
     nav = "".join(f'<a href="{r(PAGES[k][lang])}"{" aria-current=page" if k==active else ""}>{e(n)}</a>' for k, n in t["nav"])
@@ -107,6 +131,7 @@ def page(lang, path, alt_path, title, desc, body, active=None, ld=None):
 <a class="lang" href="{r(alt_path)}" hreflang="{'ru' if lang=='tg' else 'tg'}">{t['other']}</a>
 </div><nav class="sub">{nav}</nav></header>
 {body}
+{review_block(lang, path)}
 <section class="sec alt" id="contact"><div class="w">
 <h2>{e(t['contact'])}</h2>
 <div class="cg">
@@ -258,7 +283,7 @@ def build():
 <div class="ph"><img src="{PHOTO}" alt="{e(n)} — {e(t['prof'])}"><div class="fb" aria-hidden="true">{n[0]}</div></div>
 </div></section>
 <section class="sec"><div class="w"><h2>{e(h['help'])}</h2><div class="three">{cards}</div></div></section>
-'''+about_html(lang)+reviews_html(lang)+gallery_html(lang)+f'''<section class="sec"><div class="w"><h2>{e(h['arts'])}</h2>{art_cards(lang, p, arts, 3)}</div></section>'''+faq_html(lang)
+'''+about_html(lang)+gallery_html(lang)+f'''<section class="sec"><div class="w"><h2>{e(h['arts'])}</h2>{art_cards(lang, p, arts, 3)}</div></section>'''+faq_html(lang)
         write(p, page(lang, p, PAGES["home"][other(lang)], h["title"].format(n=n), h["desc"], body, "home", [physician(lang), faq_ld(lang)]))
         # услуги
         for k in ("adult", "child", "psy"):
@@ -280,16 +305,11 @@ def build():
 <section class="sec"><div class="w prose"><div class="meta">{e(n)}, {e(t['prof'])} · {m['date']}</div>{f'<img class="aimg" src="{CL}c_fill,w_720,h_900,q_auto/{m["image"]}.jpg" alt="{e(m["title"])}" loading="lazy" onerror="this.remove()">' if m.get("image") else ''}{m['body']}</div></section>''' + ctab(lang)
             write(p, page(lang, p, alt, f"{m['title']} | {n}", m["desc"], body, "arts", [ld]))
 
-    # страница отзыва
-    rtxt = "Ассалому алейкум! Фикри ман дар бораи духтур Муҳаммад Нормамадов (метавонад дар сайт нашр шавад): "
-    rwa = WA + "?text=" + __import__("urllib.parse").parse.quote(rtxt)
-    rbody = f'''<section class="ph2" style="min-height:70vh"><div class="w" style="max-width:640px">
-<h1>Фикри худро нависед<br><span style="font-size:.6em;color:#cfe5e8">Оставьте отзыв</span></h1>
-<p>Фикри шумо ба одамони дигар кӯмак мекунад, ки духтури худро ёбанд. Ташаккур!<br><span style="font-size:.9em">Ваш отзыв поможет другим людям найти своего врача. Спасибо!</span></p>
-<div class="cta"><a class="btn b1" href="{rwa}">✍️ Навиштан дар WhatsApp / Написать в WhatsApp</a></div>
-<p style="margin-top:24px;font-size:15px">WhatsApp: +992 20 803 05 03 · Instagram: <a href="{IG}">@muhammad_neurolog</a></p>
-<p style="margin-top:8px"><a href="index.html" style="color:#fff">← Саҳифаи асосӣ / Главная</a></p></div></section>'''
-    open(os.path.join(OUT, "otzyv.html"), "w", encoding="utf8").write(f'''<!DOCTYPE html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Фикр дар бораи духтур {NAME["tg"]} | Отзыв</title><meta name="robots" content="noindex"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/style.css"></head><body style="background:#0b4f5c">{rbody}</body></html>''')
+    open(os.path.join(OUT, "otzyv.html"), "w", encoding="utf8").write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=index.html#reviews"><title>Отзыв</title></head><body><a href="index.html#reviews">Фикр / Отзыв</a></body></html>')
+    for lang, pth in (("tg","spasibo.html"),("ru","ru/spasibo.html")):
+        msg = ("Ташаккур! Фикри шумо қабул шуд ва пас аз санҷиш дар сайт нашр мешавад.","Спасибо! Ваш отзыв получен и появится на сайте после проверки.")[lang=="ru"]
+        b = f'<section class="ph2" style="min-height:60vh"><div class="w"><h1>{msg}</h1><a class="btn b1" href="{rel(pth, PAGES["home"][lang])}">{T[lang]["home"]}</a></div></section>'
+        open(os.path.join(OUT, pth), "w", encoding="utf8").write(f'<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{msg}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{rel(pth,"assets/style.css")}"></head><body style="background:#0b4f5c">{b}</body></html>')
     sm = "".join(f"<url><loc>{SITE}/{u}</loc></url>" for u in urls)
     open(os.path.join(OUT, "sitemap.xml"), "w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>')
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")

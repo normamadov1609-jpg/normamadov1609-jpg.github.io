@@ -84,3 +84,6 @@ footer{padding:28px 0 40px;color:var(--mut);font-size:14px}
 .gi{flex:none;width:min(62vw,240px);scroll-snap-align:start;border-radius:18px;overflow:hidden;background:var(--card)}
 .gi img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
 .aimg{display:block;width:100%;max-width:420px;border-radius:20px;margin:0 0 24px}
+.rform{max-width:640px;background:var(--deep2);border-radius:24px;padding:28px}
+.rform label{display:block;font-weight:600;margin-bottom:16px}
+.rform input,.rform select,.rform textarea{display:block;width:100%;margin-top:6px;font:16px "Noto Sans",sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
